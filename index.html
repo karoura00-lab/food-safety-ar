@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سلامة الغذاء — صنّف صح</title>
+<style>
+  :root{
+    --bg:#f7fbf7; --card:#fff; --ink:#111827; --muted:#6b7280;
+    --accent:#15803d; --accent-soft:#dcfce7; --ok:#15803d; --ok-bg:#dcfce7;
+    --bad:#b91c1c; --bad-bg:#fee2e2; --line:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.7;
+    font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Dubai",Arial,sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:0 16px}
+  header{background:linear-gradient(135deg,#14532d,#15803d);color:#fff;padding:24px 0 28px}
+  header .badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);
+    font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+  header h1{margin:0 0 6px;font-size:1.5rem}
+  header p{margin:0;color:#bbf7d0;font-size:.95rem}
+  main{padding:20px 0 60px}
+  .bar{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;color:var(--muted);margin-bottom:14px}
+  .bar b{color:var(--ink);font-size:1.05rem}
+  .board{display:grid;grid-template-columns:1fr 220px;gap:16px;align-items:start}
+  @media (max-width:800px){.board{grid-template-columns:1fr}}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:560px){.cards{grid-template-columns:1fr}}
+  .card-btn{
+    text-align:right;font:inherit;background:#fff;border:1.5px solid #d1d5db;border-radius:14px;
+    padding:14px;cursor:pointer;min-height:104px;transition:.15s;display:flex;flex-direction:column;gap:6px;
+  }
+  .card-btn:hover:not(:disabled){border-color:var(--accent);box-shadow:0 2px 8px rgba(21,128,61,.12)}
+  .card-btn:focus-visible{outline:3px solid #22c55e;outline-offset:2px}
+  .card-btn.selected{border-color:var(--accent);background:var(--accent-soft)}
+  .card-btn.done{opacity:.5;cursor:default}
+  .card-btn .tag{font-size:.75rem;font-weight:700;color:#166534;background:#f0fdf4;border-radius:6px;padding:1px 8px;align-self:flex-start}
+  .bins{display:grid;gap:12px}
+  .bin{
+    border:2px dashed #9ca3af;border-radius:16px;padding:16px;text-align:center;background:#fff;
+    font-weight:700;cursor:default;min-height:110px;
+  }
+  .bin.safe{border-color:#15803d;color:#14532d}
+  .bin.risk{border-color:#b91c1c;color:#7f1d1d}
+  .bin.active{cursor:pointer;box-shadow:0 0 0 4px rgba(21,128,61,.12)}
+  .bin.safe.active{background:#f0fdf4}
+  .bin.risk.active{background:#fef2f2}
+  .bin .count{display:block;font-size:.82rem;color:var(--muted);font-weight:400;margin-top:4px}
+  .feedback{margin-top:16px;border-radius:14px;padding:14px;font-size:.95rem;background:#f3f4f6;color:#374151}
+  .feedback.ok{background:var(--ok-bg);color:#14532d}
+  .feedback.bad{background:var(--bad-bg);color:#7f1d1d}
+  .feedback strong{display:block;margin-bottom:2px}
+  .final{margin-top:16px;border-radius:14px;padding:16px;background:#ecfdf5;border:1px solid #a7f3d0;display:none}
+  .final.show{display:block}
+  .final h3{margin:0 0 6px;font-size:1rem;color:#065f46}
+  .reset{margin-top:12px;background:var(--accent);color:#fff;border:0;border-radius:12px;
+    padding:11px 22px;font:inherit;font-weight:700;cursor:pointer}
+  .reset:hover{background:#166534}
+  footer{text-align:center;color:#9ca3af;font-size:.82rem;padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="badge">تمرين تصنيف · ٥ دقايق</span>
+    <h1>سلامة الغذاء: آمن ولا خطر؟</h1>
+    <p>كل بطاقة موقف من يوم عمل في المطبخ. اختار البطاقة، بعدين اضغط السلة اللي تناسبها.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="bar">
+    <span>صنّفت: <b id="done">0</b> / 8</span>
+    <span>صح: <b id="score">0</b></span>
+  </div>
+
+  <div class="board">
+    <section class="cards" id="cards" aria-label="بطاقات المواقف"></section>
+    <section class="bins">
+      <button class="bin safe" id="binSafe" type="button">✅ آمن <span class="count" id="cSafe">0 موقف</span></button>
+      <button class="bin risk" id="binRisk" type="button">⛔ خطر <span class="count" id="cRisk">0 موقف</span></button>
+    </section>
+  </div>
+
+  <div class="feedback" id="feedback">ابدأ باختيار بطاقة.</div>
+  <div class="final" id="final">
+    <h3>خلصت التصنيف</h3>
+    <p id="finalText" style="margin:0"></p>
+    <button class="reset" id="reset" type="button">إعادة من الأول</button>
+  </div>
+</main>
+
+<footer>موديول تدريبي من إعداد فاطمة عبد الفتاح · يعمل بدون إنترنت</footer>
+
+<script>
+(function(){
+  var ITEMS = [
+    {id:"meat",  text:"لحمة متبقية سايبة برّه التلاجة من ساعتين في حرارة المطبخ", safe:false,
+     why:"قاعدة الساعتين: أي غذاء سريع التلف يفضل برّه التبريد أكتر من ساعتين بيبقى خطر. التبريد يكون خلال ساعة في الجو الحر."},
+    {id:"veg",   text:"خضار مغسول ومقطّع ومحفوظ في علبة مقفولة في التلاجة", safe:true,
+     why:"غسل وتقطيع وحفظ مقفول في التبريد = إجراء سليم. المهم إنه منفصل عن اللحوم النية."},
+    {id:"chick", text:"فرخة اتطبخت ووصلت حرارتها من جوه ٧٥ درجة مئوية", safe:true,
+     why:"٧٥° من جوه كافية لقتل البكتيريا في الدواجن. قياس الحرارة أهم من الشكل أو اللون."},
+    {id:"buf",   text:"طبق سلطة قعد على البوفيه ٤ ساعات في درجة حرارة الأوضة", safe:false,
+     why:"أكتر من ساعتين برّه التبريد = خطر تكاثر بكتيري. الصح: تبريد سريع أو استبدال الطبق."},
+    {id:"hands", text:"غسل الإيدين بالماء والصابون ٢٠ ثانية قبل تحضير الأكل", safe:true,
+     why:"٢٠ ثانية غسل صحيح هي أبسط وأقوى إجراء لمنع التلوث العرضي."},
+    {id:"knife", text:"نفس السكينة واللوح استُخدموا لتقطيع لحمة نية وبعدين سلطة جاهزة", safe:false,
+     why:"تلوث عرضي مباشر. لازم لوح وسكينة منفصلين، أو غسل وتعقيم بين الاتنين."},
+    {id:"cool",  text:"تبريد الأكل المتبقي في علب مسطحة وواسعة بسرعة في التلاجة", safe:true,
+     why:"العلب المسطحة بتبرد أسرع، وده بيمنع البكتيريا إنها تلحق تتكاثر في النطاق الخطر."},
+    {id:"taste", text:"الطباخ بيقول «الأكل بايظ» وبيحاول يغطي الطعم بتوابل قوية", safe:false,
+     why:"التوابل مش بتقتل البكتيريا ولا السموم. الأكل المشكوك فيه بيتشال، مش بيتغطى طعمه."}
+  ];
+
+  var cardsEl = document.getElementById("cards");
+  var fb = document.getElementById("feedback");
+  var doneEl = document.getElementById("done");
+  var scoreEl = document.getElementById("score");
+  var cSafe = document.getElementById("cSafe");
+  var cRisk = document.getElementById("cRisk");
+  var binSafe = document.getElementById("binSafe");
+  var binRisk = document.getElementById("binRisk");
+  var finalEl = document.getElementById("final");
+  var finalText = document.getElementById("finalText");
+
+  var selected = null;
+  var placed = {};
+  var counts = {safe:0, risk:0};
+  var score = 0;
+
+  function render(){
+    cardsEl.innerHTML = "";
+    ITEMS.forEach(function(it){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "card-btn" + (selected === it.id ? " selected" : "") + (placed[it.id] ? " done" : "");
+      b.disabled = !!placed[it.id];
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = placed[it.id] ? (placed[it.id] === "safe" ? "في سلة آمن" : "في سلة خطر") : "موقف";
+      var t = document.createElement("span");
+      t.textContent = it.text;
+      b.appendChild(tag);
+      b.appendChild(t);
+      b.addEventListener("click", function(){
+        selected = it.id;
+        render();
+        fb.className = "feedback";
+        fb.textContent = "اختار السلة: آمن ولا خطر؟";
+      });
+      cardsEl.appendChild(b);
+    });
+    doneEl.textContent = Object.keys(placed).length;
+    scoreEl.textContent = score;
+    cSafe.textContent = counts.safe + " موقف";
+    cRisk.textContent = counts.risk + " موقف";
+    binSafe.classList.toggle("active", !!selected);
+    binRisk.classList.toggle("active", !!selected);
+  }
+
+  function place(kind){
+    if (!selected) {
+      fb.className = "feedback";
+      fb.textContent = "اختار بطاقة الأول، بعدين اضغط السلة.";
+      return;
+    }
+    var it = ITEMS.filter(function(x){ return x.id === selected; })[0];
+    var right = (kind === "safe") === it.safe;
+    placed[it.id] = kind;
+    counts[kind]++;
+    if (right) score++;
+    fb.className = "feedback " + (right ? "ok" : "bad");
+    fb.innerHTML = "<strong>" + (right ? "تصنيف صح ✔" : "تصنيف غلط ✘") + "</strong>" + it.why;
+    selected = null;
+    render();
+    if (Object.keys(placed).length === ITEMS.length){
+      finalEl.classList.add("show");
+      var pct = Math.round(score / ITEMS.length * 100);
+      finalText.textContent = "صنّفت " + ITEMS.length + " مواقف صح منهم " + score + " (" + pct + "%). " +
+        (pct === 100 ? "كده المطبخ في إيد أمينة." : "راجع المواقف اللي اتصنّفت غلط — أغلبها بيدور على الوقت والحرارة والفصل بين النيء والجاهز.");
+      finalEl.scrollIntoView({behavior:"smooth", block:"nearest"});
+    }
+  }
+
+  binSafe.addEventListener("click", function(){ place("safe"); });
+  binRisk.addEventListener("click", function(){ place("risk"); });
+
+  document.getElementById("reset").addEventListener("click", function(){
+    selected = null; placed = {}; counts = {safe:0, risk:0}; score = 0;
+    finalEl.classList.remove("show");
+    fb.className = "feedback";
+    fb.textContent = "ابدأ باختيار بطاقة.";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
